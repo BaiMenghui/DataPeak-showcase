@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DataPeak · 智能数据分析</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: { night: '#050505' },
+          fontFamily: { sans: ['Inter', 'system-ui', '-apple-system', 'Segoe UI', 'sans-serif'] },
+        },
+      },
+    }
+  </script>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <style>
+    :root { --ease: cubic-bezier(0.16, 1, 0.3, 1); }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; min-height: 100%; }
+    body { background: #050505; color: #fff; -webkit-font-smoothing: antialiased; }
+
+    /* 全局呼吸灯：低饱和度、缓慢脉动，呼应数据流动 */
+    .ambient { position: fixed; inset: 0; overflow: hidden; pointer-events: none; z-index: 0; }
+    .orb { position: absolute; border-radius: 50%; filter: blur(90px); opacity: .16; }
+    .orb-a { width: 46vw; height: 46vw; top: -14vw; left: -10vw; background: #1e5b4b; animation: breathe 14s var(--ease) infinite; }
+    .orb-b { width: 40vw; height: 40vw; bottom: -14vw; right: -8vw; background: #123a5e; animation: breathe 18s var(--ease) infinite reverse; }
+    .orb-c { width: 30vw; height: 30vw; top: 40%; left: 55%; background: #2a2a2a; animation: breathe 22s var(--ease) infinite; }
+    @keyframes breathe { 0%,100% { transform: scale(1); opacity: .12; } 50% { transform: scale(1.25); opacity: .22; } }
+
+    .glass { background: rgba(255,255,255,.035); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); }
+    .glass-strong { background: rgba(255,255,255,.05); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); }
+    .hairline { border: 1px solid rgba(255,255,255,.08); }
+    .interactive { transition: all .5s var(--ease); }
+    .interactive:hover { border-color: rgba(255,255,255,.2); box-shadow: 0 0 40px rgba(255,255,255,.06); }
+    .chip { transition: all .5s var(--ease); }
+    .chip:hover { background: rgba(255,255,255,.1); border-color: rgba(255,255,255,.22); transform: translateY(-2px); }
+    textarea { transition: all .5s var(--ease); }
+    textarea:focus { outline: none; border-color: rgba(255,255,255,.28); box-shadow: 0 0 0 1px rgba(255,255,255,.12), 0 0 50px rgba(52,211,153,.08); }
+    .status-dot { box-shadow: 0 0 0 0 rgba(52,211,153,.5); animation: pulse 2.4s var(--ease) infinite; }
+    @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(52,211,153,.45); } 70% { box-shadow: 0 0 0 8px rgba(52,211,153,0); } 100% { box-shadow: 0 0 0 0 rgba(52,211,153,0); } }
+    .fade-up { animation: fadeUp .7s var(--ease) both; }
+    @keyframes fadeUp { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }
+    .spin { animation: spin 1s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .scroll::-webkit-scrollbar { width: 6px; }
+    .scroll::-webkit-scrollbar-thumb { background: rgba(255,255,255,.12); border-radius: 99px; }
+  </style>
+</head>
+<body class="font-sans antialiased">
+  <div class="ambient"><div class="orb orb-a"></div><div class="orb orb-b"></div><div class="orb orb-c"></div></div>
+
+  <div class="relative z-10 min-h-screen flex flex-col">
+    <!-- 导航栏 -->
+    <header class="glass-strong hairline sticky top-0 z-20">
+      <div class="max-w-6xl mx-auto px-5 sm:px-8 h-16 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <svg width="30" height="30" viewBox="0 0 100 100" aria-label="DataPeak">
+            <rect x="0" y="0" width="100" height="100" rx="26" fill="#000000"/>
+            <g transform="translate(0,0)" fill="none" stroke="#ffffff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M16 68 L30 54 L43 62 L58 40 L70 48 L84 24 M76 24 H84 V32"/>
+              <path d="M30 54 L30 72"/><path d="M43 62 L43 78"/><path d="M58 40 L58 64"/><path d="M16 68 L24 74"/>
+            </g>
+          </svg>
+          <span class="text-[15px] font-medium tracking-wide">DataPeak</span>
+          <span class="hidden sm:inline text-[11px] text-white/40 hairline rounded-full px-2 py-0.5">AI</span>
+        </div>
+        <div class="flex items-center gap-2 text-[12px] text-white/60">
+          <span id="status-dot" class="status-dot w-2 h-2 rounded-full bg-emerald-400 inline-block"></span>
+          <span id="status-text">后端已连接</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- 主体 -->
+    <main class="flex-1 flex flex-col items-center px-5 sm:px-8">
+      <section class="w-full max-w-3xl pt-16 sm:pt-24 text-center fade-up">
+        <div class="inline-flex items-center justify-center">
+          <svg width="76" height="76" viewBox="0 0 100 100" aria-label="DataPeak Logo">
+            <rect x="0" y="0" width="100" height="100" rx="26" fill="#000000" stroke="rgba(255,255,255,.08)"/>
+            <g transform="translate(0,0)" fill="none" stroke="#ffffff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M16 68 L30 54 L43 62 L58 40 L70 48 L84 24 M76 24 H84 V32"/>
+              <path d="M30 54 L30 72"/><path d="M43 62 L43 78"/><path d="M58 40 L58 64"/><path d="M16 68 L24 74"/>
+            </g>
+          </svg>
+        </div>
+        <h1 class="mt-7 text-4xl sm:text-5xl font-medium tracking-tight">DataPeak</h1>
+        <p class="mt-3 text-sm sm:text-base text-white/45 font-light tracking-wide">数据之巅 · 智能数据分析 Agent</p>
+
+        <!-- 输入框 -->
+        <form id="query-form" class="mt-10 glass hairline rounded-2xl p-2 flex items-end gap-2 interactive">
+          <textarea id="question" rows="1" maxlength="500" placeholder="用自然语言提问，例如：最近30天各地区的销售额是多少？"
+            class="flex-1 resize-none bg-transparent px-4 py-3 text-sm sm:text-[15px] text-white placeholder-white/30 leading-relaxed"></textarea>
+          <button id="submit-btn" type="submit" aria-label="发送"
+            class="shrink-0 w-11 h-11 rounded-full bg-white text-black grid place-items-center interactive hover:bg-white">
+            <svg id="send-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+          </button>
+        </form>
+
+        <!-- 快捷提示标签 -->
+        <div class="mt-5 flex flex-wrap items-center justify-center gap-2.5">
+          <button class="chip glass hairline rounded-full px-4 py-2 text-[12px] sm:text-[13px] text-white/60" data-q="最近30天各地区的销售额是多少？">各地区销售额</button>
+          <button class="chip glass hairline rounded-full px-4 py-2 text-[12px] sm:text-[13px] text-white/60" data-q="最近30天的GMV是多少？">最近30天 GMV</button>
+          <button class="chip glass hairline rounded-full px-4 py-2 text-[12px] sm:text-[13px] text-white/60" data-q="销量最高的商品是什么？">热销商品 Top</button>
+          <button class="chip glass hairline rounded-full px-4 py-2 text-[12px] sm:text-[13px] text-white/60" data-q="退款金额最高的商品是哪个？">退款异常商品</button>
+        </div>
+      </section>
+
+      <!-- 结果区 -->
+      <section id="result" class="w-full max-w-3xl mt-12 hidden fade-up pb-20">
+        <div class="glass-strong hairline rounded-2xl p-6 sm:p-8 interactive">
+          <div class="flex items-center justify-between mb-4">
+            <span id="result-status" class="text-[11px] uppercase tracking-[.2em] text-white/40">分析结果</span>
+            <span id="result-meta" class="text-[11px] text-white/30"></span>
+          </div>
+          <p id="answer" class="text-[15px] sm:text-[17px] leading-8 text-white/90"></p>
+
+          <div id="table-wrap" class="hidden mt-7">
+            <div class="text-[11px] uppercase tracking-[.2em] text-white/35 mb-3">查询数据</div>
+            <div class="scroll overflow-x-auto hairline rounded-xl">
+              <table id="result-table" class="w-full text-left text-[13px]"></table>
+            </div>
+          </div>
+
+          <details id="sql-details" class="hidden mt-6 group">
+            <summary class="cursor-pointer text-[12px] text-white/40 hover:text-white/70 transition-colors">查看生成的 SQL</summary>
+            <pre id="sql" class="mt-3 text-[12px] leading-6 text-emerald-300/80 bg-white/[0.03] rounded-xl p-4 overflow-x-auto"></pre>
+          </details>
+        </div>
+      </section>
+    </main>
+
+    <footer class="text-center py-6 text-[11px] text-white/25">DataPeak · 数据之巅 · 可追溯的智能分析</footer>
+  </div>
+
+  <script>
+    const form = document.getElementById('query-form');
+    const question = document.getElementById('question');
+    const submitBtn = document.getElementById('submit-btn');
+    const sendIcon = document.getElementById('send-icon');
+    const result = document.getElementById('result');
+    const statusDot = document.getElementById('status-dot');
+    const statusText = document.getElementById('status-text');
+
+    let sessionId = '';
+
+    async function checkHealth() {
+      try {
+        const r = await fetch('/health');
+        const d = await r.json();
+        if (d.status === 'ok' && d.database === 'up') return true;
+      } catch (e) {}
+      statusDot.className = 'w-2 h-2 rounded-full inline-block bg-white/30';
+      statusText.textContent = '后端未连接';
+      return false;
+    }
+    checkHealth();
+
+    function setLoading(on) {
+      submitBtn.disabled = on;
+      submitBtn.style.opacity = on ? '.5' : '1';
+      sendIcon.style.display = on ? 'none' : '';
+      if (on && !submitBtn.querySelector('.spin')) {
+        const s = document.createElement('div');
+        s.className = 'spin w-4 h-4 rounded-full border-2 border-black/25 border-t-black';
+        s.id = 'spinner';
+        submitBtn.appendChild(s);
+      }
+      if (!on) { const s = document.getElementById('spinner'); if (s) s.remove(); }
+    }
+
+    function render(data) {
+      result.classList.remove('hidden');
+      const statusMap = { ok: '分析完成', meta: '能力介绍', unsupported: '超出分析范围', clarification: '需要澄清', rejected: '已拒绝', error: '出错了' };
+      document.getElementById('result-status').textContent = statusMap[data.response_type] || statusMap[data.status] || '结果';
+      document.getElementById('answer').textContent = data.answer || '（无回答）';
+
+      const ms = data.total_duration_ms ? (data.total_duration_ms / 1000).toFixed(1) + 's' : '';
+      const tok = data.token_usage && data.token_usage.total_tokens ? ' · ' + data.token_usage.total_tokens + ' tokens' : '';
+      document.getElementById('result-meta').textContent = ms + tok;
+
+      const wrap = document.getElementById('table-wrap');
+      const columns = data.columns || [];
+      const rows = data.rows || [];
+      if (columns.length && rows.length) {
+        wrap.classList.remove('hidden');
+        const table = document.getElementById('result-table');
+        table.innerHTML = '<thead><tr class="text-white/35 border-b border-white/10">' +
+          columns.map(c => '<th class="px-4 py-3 font-normal">' + escapeHtml(c) + '</th>').join('') +
+          '</tr></thead><tbody>' +
+          rows.map(row => '<tr class="border-b border-white/[0.05]">' +
+            row.map(cell => '<td class="px-4 py-3 text-white/80">' + escapeHtml(String(cell)) + '</td>').join('') +
+            '</tr>').join('') + '</tbody>';
+      } else {
+        wrap.classList.add('hidden');
+      }
+
+      const details = document.getElementById('sql-details');
+      if (data.sql) {
+        details.classList.remove('hidden');
+        document.getElementById('sql').textContent = data.sql;
+      } else { details.classList.add('hidden'); }
+    }
+
+    function escapeHtml(s) {
+      return s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+    }
+
+    async function ask(q) {
+      q = (q || '').trim();
+      if (!q) return;
+      setLoading(true);
+      try {
+        const resp = await fetch('/query', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ question: q, session_id: sessionId }),
+        });
+        const data = await resp.json();
+        if (data.session_id) sessionId = data.session_id;
+        render(data);
+        result.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      } catch (e) {
+        result.classList.remove('hidden');
+        document.getElementById('result-status').textContent = '请求失败';
+        document.getElementById('answer').textContent = '无法连接到后端服务，请确认服务已启动。';
+      } finally { setLoading(false); }
+    }
+
+    form.addEventListener('submit', e => {
+      e.preventDefault();
+      const q = question.value.trim();
+      if (!q) return;
+      ask(q);
+      question.value = '';
+    });
+
+    question.addEventListener('keydown', e => {
+      if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); form.requestSubmit(); }
+    });
+
+    document.querySelectorAll('.chip').forEach(chip => {
+      chip.addEventListener('click', () => { question.value = chip.dataset.q; ask(chip.dataset.q); });
+    });
+  </script>
+</body>
+</html>

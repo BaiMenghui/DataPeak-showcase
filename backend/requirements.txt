@@ -1,0 +1,31 @@
+# DataMind AI 后端依赖（阶段 2）
+# Python 3.13，安装到 backend/.venv
+
+# Web 框架
+fastapi==0.165.0
+starlette==1.6.0
+uvicorn[standard]==0.34.0
+
+# 配置读取
+pydantic==2.10.4
+pydantic-settings==2.7.0
+python-dotenv==1.2.2
+cryptography==50.0.2
+pyotp==2.12.1
+
+# 数据库
+psycopg[binary]==3.2.3
+SQLAlchemy==2.0.36
+
+# SQL 安全校验（SQLGlot AST 解析，阶段 3）
+sqlglot==30.32.0
+
+# 模型调用
+httpx==0.28.1
+
+# Agent 编排（阶段 4）
+langgraph==1.2.22
+
+# 数据分析（阶段 4）
+pandas==3.1.1
+numpy==2.5.5

@@ -1,0 +1,60 @@
+name: datapeak-showcase
+
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-datapeak}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:-datapeak}
+    ports:
+      - "127.0.0.1:${SHOWCASE_DB_PORT:-5433}:5432"
+    volumes:
+      - datapeak_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-datapeak} -d ${POSTGRES_DB:-datapeak}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    environment:
+      DATA_SOURCE_MODE: demo
+      DB_HOST: db
+      DB_PORT: 5432
+      POSTGRES_USER: ${POSTGRES_USER:-datapeak}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:-datapeak}
+      DB_READONLY_USER: ${DB_READONLY_USER:-datapeak_reader}
+      DB_READONLY_PASSWORD: ${DB_READONLY_PASSWORD:?Set DB_READONLY_PASSWORD in .env}
+      LLM_API_KEY: ${LLM_API_KEY:-replace_me}
+      LLM_BASE_URL: ${LLM_BASE_URL:-https://example.invalid/v1}
+      LLM_MODEL: ${LLM_MODEL:-your-model-name}
+      ENVIRONMENT: ${ENVIRONMENT:-development}
+      DATAPEAK_SEED_TRAFFIC_DEMO: ${DATAPEAK_SEED_TRAFFIC_DEMO:-true}
+      DATAPEAK_SEED_OPERATIONS_DEMO: ${DATAPEAK_SEED_OPERATIONS_DEMO:-true}
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${SHOWCASE_API_PORT:-8000}:8000"
+    # 启动前初始化数据库（建表 + 样例数据 + 只读账号），再启动 API
+    command: >
+      sh -c "python init_db.py && uvicorn app.main:app --host 0.0.0.0 --port 8000"
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./frontend
+    depends_on:
+      - backend
+    ports:
+      - "127.0.0.1:${SHOWCASE_WEB_PORT:-5173}:80"
+    restart: unless-stopped
+
+volumes:
+  datapeak_pgdata:

@@ -1,0 +1,61 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+
+# 虚拟环境
+.venv/
+venv/
+env/
+
+# 环境变量（保留模板）
+.env
+.env.*
+!.env.example
+
+# 前端
+node_modules/
+dist/
+build/
+
+# 编辑器 / IDE
+.vscode/
+.idea/
+
+# 日志
+*.log
+logs/
+
+# 系统文件
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# 临时 / 备份
+*.tmp
+*.bak
+# 数据库备份（dump 文件），但不排除项目 scripts/ 下的建表与数据脚本
+*.dump
+*.sql.backup
+backup*.sql
+
+# 阶段回报文档（仅本地，不入远程仓库）
+docs/*完成报告.md
+docs/*报告.md
+
+# 运行数据和部署凭据
+data/
+output/
+backups/
+*.sqlite
+*.sqlite3
+*.sqlite*
+*.db
+*.pem
+*.key
+*.pfx
+*.har
